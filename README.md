@@ -1,97 +1,39 @@
-<h1 align="center">Skirmish for SNES</h1>
+# Skirmish for SNES
 
-<p align="center">
-  <strong>One 4 MiB cartridge · Two factions · One skirmish map</strong><br>
-  <a href="#features">Features</a> ·
-  <a href="#build-your-cartridge">Build</a> ·
-  <a href="#your-first-skirmish">Play</a> ·
-  <a href="docs/PLAYING.md">Field manual</a> ·
-  <a href="yr/PORTING.md">Inside the port</a> ·
-  <a href="CONTRIBUTING.md">Contribute</a>
-</p>
+This is an unofficial port of *Command & Conquer: Red Alert 2 – Yuri’s Revenge* for the SNES.
 
-Your Mobile Construction Vehicle (MCV), two tanks and 10,000 credits are waiting. Do you send the tanks across the crossroads to hunt the enemy miner, or keep them home until your War Factory is ready?
+I wanted to see how much of a Yuri’s Revenge skirmish I could fit on a 4 MiB cartridge. The SNES already had a mouse, so it seemed worth a shot.
 
-This experimental port runs the simulation, graphics, input and audio on the SNES. A Python tool builds the cartridge on your computer from your own copy of *Command & Conquer: Red Alert 2* and *Yuri’s Revenge*. Once built, the ROM runs on its own.
+You can now play a full game as the Allies or the Soviets against the computer. There’s one map, and both sides are on the same ROM. A gamepad works too.
 
-> **Bring your own game files.** The repository contains source and documentation. Your installation supplies the artwork, music, voices and rules. **EA has not endorsed and does not support this product.**
+**You’ll need your own PC copy of Red Alert 2 and Yuri’s Revenge.** The [build script](#build-your-cartridge) gets the graphics, audio and rules from your installation. There’s no ROM to download here.
 
-## Features
+EA has not endorsed and does not support this product.
 
-**Run a base, command a strike force and fight a complete skirmish on the SNES.** Deploy a GI behind sandbags to hold the junction. Load an Engineer into an IFV to repair tanks on the front line. Or take the Soviets, send a Flak Track full of troops around the flank and launch V3 rockets from behind your armor.
+## What works so far
 
-### Choose your side
+I’ve been concentrating on [skirmish](#features). You can build a base, mine ore and train an army. I’ve tried to get the little things right too. Put an Engineer in an IFV and you’ve got a repair vehicle. Leave a Mirage Tank alone and it turns into a tree.
 
-Both factions share one cartridge. Each has **19 unit and structure types**, including the starting MCV and its deployed Construction Yard.
+There’s room for 15 buildings and 14 mobile units per side. Big fights slow the game down. If too many units line up across the screen, some sprites can briefly disappear.
 
-| Role | Allies | Soviets |
-| --- | --- | --- |
-| Start a base | MCV → Construction Yard | MCV → Construction Yard |
-| Power and income | Power Plant, Ore Refinery, Chrono Miner | Tesla Reactor, Ore Refinery, War Miner |
-| Production | Barracks, War Factory | Barracks, War Factory |
-| Radar and research | Air Force Command, Battle Lab | Radar Tower, Battle Lab |
-| Base defenses | Pillbox, Patriot Missile System | Sentry Gun, Flak Cannon |
-| Infantry | GI, Engineer, Rocketeer, Sniper | Conscript, Engineer, Tesla Trooper, Attack Dog |
-| Armor and transport | Grizzly Tank, IFV | Rhino Tank, Flak Track |
-| Heavy weapons | Mirage Tank, Prism Tank | Apocalypse Tank, V3 Launcher |
-
-### Play it your way
-
-- **162 starting combinations.** Choose your side and face Easy, Medium or Brutal AI. Start with 5,000, 7,500 or 10,000 credits and up to two escort tanks. Set the speed to Slow, Normal or Fast. Both sides start with an MCV.
-- **A working enemy economy.** The computer mines ore, pays for units, repairs damage, finds alternative building sites and replaces losses. Higher difficulties can expand toward ore and organize two armored teams. Build radar or air defenses and the enemy can respond with Rocketeers or V3s.
-- **A fight to the last base.** Scout through the shroud, hunt miners, knock out power and destroy the last enemy structure and undeployed MCV. Victory and defeat have their own screens and EVA announcements.
-
-<details>
-<summary><strong>Build and supply your base</strong> · Economy, production, power and radar</summary>
-
-- **Finite ore fields.** Refineries come with a miner. Chrono Miners teleport home with up to 20 ore. Armed War Miners carry up to 40 and need a clear route back. Miners reserve docks, unload and return to work automatically. You can also direct them to a particular deposit.
-- **Four production tabs.** Structures, defenses, infantry and vehicles unlock as you build. Hover for names and prices. Follow the production clock, pick up a READY building and check the green placement grid before committing.
-- **Three parallel queues.** Construct a building or defense while training infantry and assembling vehicles. Mix orders, pause, resume, cancel and recover payments. Extra factories speed production. Set rally points and a primary producer. Lose it and another takes over.
-- **Power and maintenance.** Watch the power meter, repair damaged buildings for credits or sell them for a refund. A damaged power source loses output. A blackout slows construction and disables radar and powered air defenses. Pillboxes and Sentry Guns keep firing.
-- **Live radar.** Explore the map to reveal terrain. Click the radar to send selected troops into action or right-click to jump the camera while keeping your selection.
-
-</details>
-
-<details>
-<summary><strong>Command the battle</strong> · Movement, weapons, promotions and special abilities</summary>
-
-- **Squad orders.** Box-select a group, double-click to gather one combat type or select all fighters. Units spread into formation, reserve destinations, wait for traffic and reroute around obstacles.
-- **Fire and maneuver.** Tanks rotate their turrets independently and fire on the move. Units acquire targets, retaliate and close to weapon range. Armor, range, reloads, projectile travel and blast distance affect the outcome. A moving vehicle can dodge a shell.
-- **Infantry tactics.** Deploy GIs for their second weapon, fly Rocketeers over obstacles or use Snipers and Attack Dogs against infantry. Heavy vehicles can crush vulnerable infantry. Tesla Troopers resist crushing.
-- **Capture, repair and transport.** Engineers restore friendly buildings or capture eligible enemy structures. The IFV changes roles with a GI, Sniper or Engineer aboard. The Flak Track carries up to five infantry. Passengers keep their health and rank.
-- **Advanced weapons.** Mirage Tanks disguise themselves as trees. Prism fire splits across nearby targets. Apocalypse Tanks fire bursts and regenerate. V3s bombard a fixed location from long range. Powered anti-air batteries can intercept rockets in flight.
-- **Veterancy.** Eligible units earn veteran and elite ranks through kills. Veterans move faster, take less damage and hit harder. Elite units can heal and use upgraded weapons. Chevrons show rank on the battlefield.
-
-</details>
-
-<details>
-<summary><strong>Play on the SNES</strong> · Mouse, gamepad, graphics, sound and saves</summary>
-
-- **SNES mouse and gamepad.** Use 15 context-sensitive cursor modes, a drag-selection box, right-drag panning and accelerating edge and corner scrolling. The optional desktop launcher tracks the window pointer directly and queues rapid clicks during busy battles.
-- **Isometric battlefield.** Scroll in two axes across 862 playable cells. Watch eight-direction vehicles turn, turrets track targets, infantry walk, cranes work, buildings rise and damaged structures smoke and burn. Each faction has its own sidebar, build icons and loading artwork.
-- **Original recordings from your installation.** Hear unit acknowledgments, EVA announcements, weapon fire and explosions. A minute of *Drok* loops through the title and setup screens. The full *Intro* track plays during battle. Toggle music in the pause menu.
-- **Save and resume.** Pause, save to cartridge memory, load from the title or pause menu, and continue with your faction and speed intact. Two alternating saves provide a fallback on emulators that map the full 64 KiB of save memory.
-
-</details>
-
-**Current limits.** One flat map, one computer opponent, up to 15 buildings and 14 mobile units per side. Large battles can slow down, and crowded scanlines can hide sprites. Campaigns, multiplayer, Yuri’s faction, naval units, fixed-wing aircraft and superweapons are outside this build.
-
-[Build your cartridge](#build-your-cartridge) · [Your first skirmish](#your-first-skirmish) · [Full field manual](docs/PLAYING.md)
+There’s no campaign, multiplayer or playable Yuri faction yet. The map is flat. Ships, fixed-wing aircraft and superweapons aren’t in the game.
 
 ## Build your cartridge
 
-The tested setup is **macOS on Apple Silicon**, Python 3.11 and the **English Steam edition** with Yuri’s Revenge installed. The builder also targets Linux and WSL. Other editions and physical SNES hardware are unverified.
+I’ve tested the English Steam edition on an Apple Silicon Mac with Python 3.11 and Snes9x. The builder also supports Linux and WSL. I haven’t tried other editions or run it on a real SNES.
 
-**1. Get the tools.** You need Git, Python 3.11 or newer with `venv` and pip, FFmpeg, curl, Make, `ar`, `gcc` and a C++17 compiler available as `c++`. Allow internet access for the first build.
+You need Python 3.11 or newer with pip and `venv`, FFmpeg, curl, Make, `ar`, `gcc` and a C++17 compiler available as `c++`.
 
 <details>
-<summary>macOS and Linux setup commands</summary>
+<summary>Installing the tools on macOS</summary>
 
-On macOS, install the Xcode Command Line Tools if needed. Once installation finishes, use [Homebrew](https://brew.sh/) for Python and FFmpeg.
+If you don’t already have the Xcode Command Line Tools, run this and let the installer finish.
 
 ```sh
 xcode-select --install
 ```
+
+Then install Python and FFmpeg with [Homebrew](https://brew.sh/). The second line makes `python3` use the Homebrew version in this terminal.
 
 ```sh
 brew install python@3.11 ffmpeg
@@ -99,7 +41,10 @@ export PATH="$(brew --prefix python@3.11)/libexec/bin:$PATH"
 python3 --version
 ```
 
-On Ubuntu 24.04 or Ubuntu 24.04 under WSL, run the following in a Linux terminal.
+</details>
+
+<details>
+<summary>Installing the tools on Ubuntu 24.04, including WSL</summary>
 
 ```sh
 sudo apt update
@@ -108,19 +53,19 @@ sudo apt install git python3 python3-venv python3-pip build-essential curl ffmpe
 
 </details>
 
-**2. Get the source and build.** Choose **Code → Download ZIP** on GitHub and extract it, or use **Code → HTTPS** to clone the repository. Open a terminal in the folder containing `build.py` and run both commands.
+Clone the repo or unzip **Code → Download ZIP**. Run these commands in the directory containing `build.py`.
 
 ```sh
 python3 build.py --check
 python3 build.py
 ```
 
-The check looks for your installation and lists tools still to download. The build sets up `.venv/` and `.tools/`, converts your installed game data, then verifies and saves **`out/yr-snes.sfc`**. Both factions are in this one file. You can leave the PC game closed.
+The first command checks your installation. It’s fine if it lists pending downloads. The second command downloads the tools into `.tools/` and `.venv/` on the first run and builds **`out/yr-snes.sfc`**.
 
 <details>
-<summary>Game not found, multiple installations or missing archives?</summary>
+<summary>It can’t find my installation</summary>
 
-Point the builder at the folder containing `ra2.mix`. Replace the example path with your own. Keep the quotes around paths with spaces or an ampersand.
+Point the script at the folder containing `ra2.mix`. In Steam, right-click the game and choose **Manage → Browse local files**. Substitute that path below, keeping the quotes.
 
 ```sh
 export YR_GAME="/path/to/steamapps/common/Command & Conquer Red Alert II"
@@ -128,18 +73,18 @@ python3 build.py --check
 python3 build.py
 ```
 
-For a single command, use `python3 build.py --game "$YR_GAME"`. Under WSL a Windows drive such as `C:` appears at `/mnt/c`.
+Under WSL, the C drive starts at `/mnt/c/`. You can also pass the folder to a single build with `python3 build.py --game "$YR_GAME"`.
 
-The [installation check](builder/install.py) looks for `ra2.mix`, `ra2md.mix`, `expandmd01.mix`, `language.mix`, `langmd.mix` and `thememd.mix` together. If any are missing, check the expansion installation. An unrecognized checksum means the file differs from the tested edition.
+Check that `ra2.mix`, `ra2md.mix`, `expandmd01.mix`, `language.mix`, `langmd.mix` and `thememd.mix` are all in that folder. A checksum warning means a file differs from the Steam copy I tested.
 
 </details>
 
-**3. Open `out/yr-snes.sfc`** in an SNES emulator such as [Snes9x](https://github.com/snes9xgit/snes9x). Choose an **SNES mouse** or a **gamepad** on port 1. The title screen plays *Drok*. Choose **Skirmish** to start.
+Open **`out/yr-snes.sfc`** in [Snes9x](https://github.com/snes9xgit/snes9x) or another SNES emulator. Set port 1 to **SNES Mouse** or **Gamepad**. I’d start with the mouse if your emulator supports it.
 
 <details>
-<summary>Optional desktop launcher with direct mouse positioning</summary>
+<summary>Using the included desktop launcher instead</summary>
 
-After building, supply a Snes9x **libretro core** matching your Python architecture. Set the path to the shared library (`.dylib` on macOS or `.so` on Linux). The standalone emulator application cannot serve as the core.
+The launcher keeps the game cursor under your desktop pointer and queues clicks when things slow down. It needs a Snes9x libretro core that matches your Python architecture. After building the ROM, point `SNES9X_CORE` at the library (`.dylib` on macOS or `.so` on Linux).
 
 ```sh
 export SNES9X_CORE="/absolute/path/to/snes9x_libretro.dylib"
@@ -147,38 +92,89 @@ export SNES9X_CORE="/absolute/path/to/snes9x_libretro.dylib"
 make play
 ```
 
-Press **P** to select your combat units or **Esc** to exit. The launcher writes saves beside the ROM. Other emulators manage their own saves.
+Press **P** to select all combat units and **Esc** to quit. The launcher keeps your save in `out/yr-snes.srm` beside the ROM.
 
 </details>
 
 ## Your first skirmish
 
-1. Try **Easy**, **10,000 credits** and **2 tanks**. Choose your side and click **Start Game**.
-2. Click your selected MCV to deploy it. Order a power plant on the sidebar. When it reads **READY**, click the icon again and place the building on green diamonds.
-3. Build a refinery for an automatic miner, then a barracks and war factory. Leave room below each factory for units to exit.
-4. Gather your tanks and infantry. Protect the miner while your army grows. Destroy the enemy buildings and any undeployed enemy MCV to win.
+Pick **Skirmish** on the title screen. I’d start with Easy, 10,000 credits and two tanks.
+
+Your Mobile Construction Vehicle (MCV) is already selected. Click it to deploy, then click the power plant in the sidebar. When it says **READY**, click the icon again and place the building where all the diamonds turn green.
+
+Build a refinery next. It comes with a miner. Then build a barracks and a war factory, leaving room below each for units to get out. If you’re looking for the GI icon, it only appears once you’ve placed the Allied barracks.
+
+You win when the enemy has no buildings or MCVs left. No need to chase down that last Conscript.
 
 | Action | SNES mouse | Gamepad |
 | --- | --- | --- |
-| Select, move, attack or build | Left click | D-pad and A |
-| Select a group | Drag with the left button | Hold A and move |
-| Cancel or clear selection | Right click | B |
-| Pan the camera | Right drag or touch a screen edge | Hold B and move |
+| Select, move, attack or place a building | Left click | D-pad and A |
+| Draw a selection box | Left drag | Hold A and move |
+| Cancel or deselect | Right click | B |
+| Scroll the map | Right drag | Hold B and move |
 | Select all combat units | Both buttons together | X |
-| Pause and save | Click your credits | Start |
+| Queue a tank | Click the tank icon | Y |
+| Pause, save or load | Click your credits | Start |
 
-For the right edge, move past the sidebar to the very edge of the screen. Wait for **Game Saved** before exiting. The [field manual](docs/PLAYING.md) covers radar orders, queues, rally points, specialist units and save recovery.
+Hold the pointer at a screen edge to scroll. For rightward scrolling, move past the sidebar to the far edge of the screen. On the minimap, right-click to move the camera or left-click to send your selected units there.
+
+## Features
+
+### Units and buildings
+
+| | Allies | Soviets |
+| --- | --- | --- |
+| Starting unit | MCV | MCV |
+| Construction | Construction Yard, Power Plant | Construction Yard, Tesla Reactor |
+| Ore | Ore Refinery, Chrono Miner | Ore Refinery, War Miner |
+| Production | Barracks, War Factory | Barracks, War Factory |
+| Tech | Air Force Command, Battle Lab | Radar Tower, Battle Lab |
+| Defenses | Pillbox, Patriot Missile System | Sentry Gun, Flak Cannon |
+| Infantry | GI, Engineer, Rocketeer, Sniper | Conscript, Engineer, Tesla Trooper, Attack Dog |
+| Vehicles | Grizzly Tank, IFV, Mirage Tank, Prism Tank | Rhino Tank, Flak Track, Apocalypse Tank, V3 Launcher |
+
+### Running a base
+
+- Ore runs out. Miners find ore and a free refinery dock on their own, or you can pick the patch. Chrono Miners teleport home with up to 20 ore. War Miners have a gun and carry up to 40, but they have to drive back.
+- The four sidebar tabs show what you can build. Hover for names and prices. The clock on each icon shows how far along the order is. Buildings and defenses share a queue. You can build a Pillbox, train a GI and assemble a Grizzly at the same time.
+- Queue different units, pause and resume production or cancel for a refund. Extra barracks and factories speed things up. Give each a rally point and pick a primary. If you lose it, another takes over.
+- Repair buildings or sell them. Damaged power plants lose output. Low power slows production and shuts down radar and anti-air defenses. Pillboxes and Sentry Guns still fire.
+
+### Fighting
+
+- Double-click a combat unit to select others of its type. Groups spread out, wait for traffic and find their way around obstacles.
+- Tanks turn their turrets and fire on the move. Units pick targets, return fire and close to weapon range. Armor, reloads and blast distance matter. A tank can move out of the way before a shell lands.
+- GIs dig in, Rocketeers fly over obstacles, and Snipers and Dogs hunt infantry. Tanks can crush infantry, with a few exceptions like Tesla Troopers.
+- Engineers repair or capture buildings. An IFV gets a machine gun with a GI aboard, a rifle with a Sniper or a repair tool with an Engineer. A Flak Track carries five infantry. Passengers keep their health and rank.
+- Mirage Tanks camouflage themselves, Prism beams split between targets and Apocalypse Tanks fire bursts and heal over time. V3s aim at a fixed spot. You can shoot their rockets down.
+- Kills earn veteran and elite chevrons. Veterans move faster, take less damage and hit harder. Elite units can heal and use upgraded weapons.
+
+### Playing against the computer
+
+Pick Easy, Medium or Brutal and set the speed to Slow, Normal or Fast. Each side starts with an MCV, up to two tanks and 5,000, 7,500 or 10,000 credits.
+
+The computer pays for its army too. It mines ore, repairs its base, finds building sites and replaces losses. On Medium and Brutal it can expand toward ore and send two tank groups after you. Building radar or air defenses can prompt it to send a Rocketeer or a V3.
+
+### Graphics, sound and saves
+
+Exploring the map clears the shroud and fills in the minimap once you have power and radar. The map has 862 playable cells. Vehicles turn in eight directions. You can watch buildings go up, cranes work and damaged structures catch fire. Each side has its own sidebar, icons and loading screen. There are 15 mouse cursor modes, including separate ones for moving into range and firing from where you are.
+
+The title screen loops about a minute of *Drok*. The full *Intro* track plays during a match. You’ll hear unit replies, weapons, explosions and EVA, including the victory and defeat announcements. You can turn the music off in the pause menu.
+
+Wait for **Game Saved** before quitting. You can load from the title screen or the pause menu. On emulators that map all 64 KiB of save memory, the game keeps the previous save as a backup.
+
+See the [player’s guide](docs/PLAYING.md) for the finer points of unit abilities, production and saves.
 
 ## How the port works
 
-- **Game logic.** The builder verifies [23 source files](reference/upstream.sha256) from a pinned [ra2-decomp revision](https://github.com/gibbo101/ra2-decomp/tree/49cf10356ff4dbb8d022c5a48dd7b313a28b4f94). It adapts selected methods to C for the console and runs original C++ methods on the host to compute rule tables and check behavior.
-- **Graphics and sound.** The [converters](yr/tools/) turn the installed terrain, voxel models, sprites, speech and music into SNES data. The [renderer](platform/snes/) streams terrain as you scroll. The cartridge plays a 60-second title loop and the full *Intro* track during a match.
-- **Verification.** With `SNES9X_CORE` set, `python3 build.py --test` runs both factions through setup, controls, saves and deterministic replays before replacing the ROM. After a successful online build, `python3 build.py --offline` rebuilds from the local dependency cache.
+The build checks [23 source files](reference/upstream.sha256) from a [specific revision of ra2-decomp](https://github.com/gibbo101/ra2-decomp/tree/49cf10356ff4dbb8d022c5a48dd7b313a28b4f94). Your computer runs some of the original C++ methods to work out weapon damage and how long each unit takes to build. Others get adapted to C and compiled for the SNES with [cc65](https://github.com/cc65/cc65).
 
-See the [porting record](yr/PORTING.md) for the method list and memory layout, or [contributing](CONTRIBUTING.md) to run checks without a game installation.
+The [converters](yr/tools/) turn the PC game’s terrain, sprites, voxel models and recordings into SNES graphics and sound. The SNES runs the entire match, including the AI. I’ve kept [notes on the port](yr/PORTING.md) for anyone interested in which parts came from the PC game and how they fit.
 
-## Credits and licensing
+After the first build, `python3 build.py --offline` reuses the local downloads. With `SNES9X_CORE` set, `python3 build.py --test` plays both sides in Snes9x and checks the results against recorded matches. [Contributing](CONTRIBUTING.md) covers the other tests.
 
-Built with [ra2-decomp](https://github.com/gibbo101/ra2-decomp), [cc65](https://github.com/cc65/cc65), [ra2mix](https://github.com/endless-creation/ra2mix), [Pillow](https://python-pillow.org/), [FFmpeg](https://ffmpeg.org/) and [Snes9x](https://github.com/snes9xgit/snes9x). The original game is by Westwood Studios and Electronic Arts.
+## Credits and license
 
-The original project code is licensed under [GPL-3.0-or-later](LICENSE). See the [attribution and license notices](NOTICE.md) for upstream terms and the scope of the license. Keep game files and built cartridges local.
+Westwood Studios and Electronic Arts made the original game. Thanks to the people behind [ra2-decomp](https://github.com/gibbo101/ra2-decomp), [cc65](https://github.com/cc65/cc65), [ra2mix](https://github.com/endless-creation/ra2mix), [Pillow](https://python-pillow.org/), [FFmpeg](https://ffmpeg.org/) and [Snes9x](https://github.com/snes9xgit/snes9x).
+
+The code I wrote is available under [GPL-3.0-or-later](LICENSE). [NOTICE.md](NOTICE.md) covers the upstream code and its additional terms. The game files and the ROM you build from them stay on your machine.
