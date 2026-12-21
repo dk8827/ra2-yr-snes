@@ -98,14 +98,20 @@ def player(rate,overlay):
     # safely consume F5..F7 together, without reading a partial triplet.
     def receive3():
         code.extend([0x8d,0,0xfa,6,0xf4])
-        pair=0x200+len(code)
-        code.extend([0xe4,0xf4,0x64,6,0xf0,0xfa,0x68,0x43,0xd0,3])
+        # One packet holds 24 pairs of three bytes. The CPU alternates
+        # $41 and $42, starting with $41 for every packet. Acknowledge
+        # only after reading the last byte. The pending store uses A.
+        code.extend([0xcd,24])
+        repeat=len(code)
+        for expected in (0x41,0x42):
+            code.extend([0xe8,expected,0x64,0xf4,0xd0,0xfc])
+            for port in (0xf5,0xf6,0xf7):
+                code.extend([0xe4,port])
+                if port==0xf7:store(0xf4,expected)
+                code.extend([0xd7,4,0xfc])
+        code.extend([0x1d,0xd0,(repeat-len(code)-3)&255])
+        code.extend([0xe8,0x43,0x64,0xf4,0xd0,0xfc])
         go(finish)
-        code.extend([0xc4,6])
-        for port in (0xf5,0xf6,0xf7):
-            code.extend([0xe4,port,0xd7,4,0xfc])
-        code.extend([0xfa,6,0xf4])
-        go(pair)
     for n,addr in enumerate((0x9000,0xbc00)):
         dp=12+n*2
         entry(0x48+n)

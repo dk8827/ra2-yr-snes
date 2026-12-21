@@ -223,6 +223,261 @@ def route(source):
 def link(work, template, mib):
     layout(work,template,mib)
     code,edges=route(shared_core(work,work/"soviet"))
+    # Append in the same object as the private slot arrays. Iterate in slot
+    # order so simultaneous effects keep the same sprite budget priority.
+    code += """
+.segment "RENDER"
+collectEffects:
+    ldx #39
+@init:
+    stz _coreActor,x
+    stz _homeSlot,x
+    stz _facilitySlot,x
+    dex
+    bpl @init
+    ldx #20
+@wipe:
+    stz _usedSlot,x
+    dex
+    bpl @wipe
+"""
+    for table, output in (("flight","Flight"),("muzzle","Muzzle"),("kind","Bld")):
+        # Structure slots per house are 1..5 and 20..29.
+        condition = "(I <= 5 || (I >= 20 && I <= 34) || I >= 49)" if table == "kind" else "1"
+        code += f"""
+    ldx #0
+    .repeat 58,N
+        .if {condition.replace("I", "(N+1)")}
+            lda _{table}+N+1
+            beq :+
+            lda #N+1
+            sta _draw{output},x
+            inx
+:
+        .endif
+    .endrepeat
+    stz _draw{output},x
+"""
+    code += """    rts
+.segment "RENDER"
+.setcpu "65816"
+.a8
+.i8
+; Match the C sprite clip and both OAM pools. Keep the same chain
+; head and negative-X bits, with a 16-bit index for the final stores.
+fastSprite:
+    rep #$20
+    lda _spr_y
+    clc
+    adc #31
+    cmp #255
+    bcs @reject
+    lda _spr_x
+    clc
+    adc #31
+    cmp #287
+    bcs @reject
+    cmp #207
+    sep #$20
+    bcc @size
+    lda _priority
+    cmp #4
+    bcc @end
+@size:
+    lda _spr_large
+    beq @tiny
+    ldx _big
+    cpx #52
+    bcs @end
+    inc _big
+    bra @keep
+@tiny:
+    ldx _small
+    bmi @end
+    cpx #12
+    beq @end
+    rep #$20
+    lda _spr_x
+    cmp #$ffe1
+    bcc :+
+    cmp #$fff1
+    bcc @reject
+:   lda _spr_y
+    cmp #$ffe1
+    bcc :+
+    cmp #$fff1
+    bcs :+
+@reject:
+    sep #$20
+@end:
+    rts
+:   sep #$20
+    inc _small
+@keep:
+    lda _ownerSlot
+    sta _parentSlot,x
+    stz _nextPart,x
+    stz _mobileID,x
+    lda _priority
+    sta _tier,x
+    cmp #2
+    bne @position
+    ldy _partHead
+    beq :+
+    txa
+    sta _nextPart,y
+    lda #7
+    sta _tier,x
+:   stx _partHead
+@position:
+    lda _spr_x+1
+    bpl @store
+    phx
+    txa
+    and #3
+    tay
+    txa
+    lsr
+    lsr
+    tax
+    lda _masks,y
+    ora _oam+512,x
+    sta _oam+512,x
+    plx
+@store:
+    rep #$30
+    txa
+    asl
+    asl
+    tax
+    sep #$20
+    lda _spr_x
+    sta _oam,x
+    lda _spr_y
+    sta _oam+1,x
+    lda _spr_tile
+    sta _oam+2,x
+    lda _spr_attr
+    sta _oam+3,x
+    sep #$10
+    rts
+
+.segment "RENDER"
+.import pace
+awaitTween:
+    lda pace
+    cmp #2
+    bcs awaitTween
+    rts
+
+.segment "MOTION"
+.setcpu "65816"
+.a8
+.i8
+; Scratch output contains only unvisited, unoccupied directions.
+; Preserve stride order and reject a diagonal only if both sides
+; are blocked. C retains the boundary, arrival and queue checks.
+neighbors:
+    rep #$10
+    ldx _centerCell
+    ldy #0
+    lda _seen-31,x
+    cmp _epoch
+    beq @skip0
+    lda _field-31,x
+    bne @skip0
+    lda _field+1,x
+    beq @keep0
+    lda _field-32,x
+    bne @skip0
+@keep0:
+    lda #0
+    sta _choices,y
+    iny
+@skip0:
+    lda _seen+1,x
+    cmp _epoch
+    beq @skip1
+    lda _field+1,x
+    bne @skip1
+    lda #1
+    sta _choices,y
+    iny
+@skip1:
+    lda _seen+33,x
+    cmp _epoch
+    beq @skip2
+    lda _field+33,x
+    bne @skip2
+    lda _field+1,x
+    beq @keep2
+    lda _field+32,x
+    bne @skip2
+@keep2:
+    lda #2
+    sta _choices,y
+    iny
+@skip2:
+    lda _seen+32,x
+    cmp _epoch
+    beq @skip3
+    lda _field+32,x
+    bne @skip3
+    lda #3
+    sta _choices,y
+    iny
+@skip3:
+    lda _seen+31,x
+    cmp _epoch
+    beq @skip4
+    lda _field+31,x
+    bne @skip4
+    lda _field-1,x
+    beq @keep4
+    lda _field+32,x
+    bne @skip4
+@keep4:
+    lda #4
+    sta _choices,y
+    iny
+@skip4:
+    lda _seen-1,x
+    cmp _epoch
+    beq @skip5
+    lda _field-1,x
+    bne @skip5
+    lda #5
+    sta _choices,y
+    iny
+@skip5:
+    lda _seen-33,x
+    cmp _epoch
+    beq @skip6
+    lda _field-33,x
+    bne @skip6
+    lda _field-1,x
+    beq @keep6
+    lda _field-32,x
+    bne @skip6
+@keep6:
+    lda #6
+    sta _choices,y
+    iny
+@skip6:
+    lda _seen-32,x
+    cmp _epoch
+    beq @skip7
+    lda _field-32,x
+    bne @skip7
+    lda #7
+    sta _choices,y
+    iny
+@skip7:
+    lda #8
+    sta _choices,y
+    sep #$10
+    rts
+"""
     (work/"banks.s").write_text(code)
     return edges
 

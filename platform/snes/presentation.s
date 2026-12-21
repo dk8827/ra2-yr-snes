@@ -54,31 +54,31 @@ sendPacket:
     sta $2140
 :   cmp $2140
     bne :-
-    ldy #576/HALF_PACKETS
+    ldy #24
     phb
     lda transferBank
     pha
     plb
-    lda #$41
-    sta f:sequence
 @send:
+.repeat 2, K
     rep #$20
     lda $8000,x
     sta f:$002141
     sep #$20
     lda $8002,x
     sta f:$002143
-    lda f:sequence
+    lda #$41+(K&1)
     sta f:$002140
 :   cmp f:$002140
     bne :-
-    eor #3
-    sta f:sequence
     inx
     inx
     inx
+.endrepeat
     dey
-    bne @send
+    beq :+
+    jmp @send
+:
     plb
     lda tokens+1
     sta $2141
@@ -777,7 +777,7 @@ budgetSprites:
 @mark:
     txa
     cmp _tweenCount
-    bcs @begin
+    bcs @initHeads
     lda _tweenAddr,x
     lsr
     rep #$20
@@ -822,13 +822,15 @@ budgetSprites:
 @marked:
     inx
     bra @mark
-@begin:
-    ldx #1
-@slot:
-    lda _tier,x
-    and #7
-    cmp pass
-    bne @skip
+; Build stable pass lists backwards. Index 0 is the cursor and
+; terminates a list. $7f5300 follows both sweep scratch arrays.
+@initHeads:
+    ldx #7
+:   stz heads,x
+    dex
+    bpl :-
+    ldx #127
+@index:
     rep #$20
     txa
     asl
@@ -837,12 +839,38 @@ budgetSprites:
     sep #$20
     lda _oam+1,y
     cmp #224
-    beq @skip
-    jmp @test
+    beq @nextIndex
+    lda _tier,x
+    and #7
+    rep #$20
+    and #7
+    tay
+    sep #$20
+    lda heads,y
+    sta f:$7f5300,x
+    txa
+    sta heads,y
+@nextIndex:
+    dex
+    bne @index
+@begin:
+    rep #$20
+    lda pass
+    and #7
+    tax
+    sep #$20
+    lda heads,x
+    bra @check
 @skip:
-    inx
-    cpx #128
-    bcc @slot
+    lda f:$7f5300,x
+@check:
+    beq @nextPass
+    rep #$20
+    and #127
+    tax
+    sep #$20
+    jmp @test
+@nextPass:
     inc pass
     lda pass
     cmp #5

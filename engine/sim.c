@@ -146,9 +146,7 @@ static void reveal(Byte i){
         }
     }
 }
-static Byte visible(Byte i){
-    return i<=SIDE || known(ux[i],uy[i]);
-}
+#define visible(i) ((i)<=SIDE || known(ux[i],uy[i]))
 static Byte mineAt(Byte x, Byte y) {
     Byte n;
     for(n=0;n<ORE_COUNT;++n) if(ore[n] && oreX[n]==x && oreY[n]==y) return n+1;

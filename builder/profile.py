@@ -289,6 +289,11 @@ def compile_house(side):
     array("unsigned char","blastDamage",[n for _ in range(27) for n in [0]+row(19)])
     array("unsigned char","airTime",row(13)+row(13)+row(13))
     limits=[[0]*6]+[row(6) for _ in units]
+    # An out-of-square reject in Techno_Greatest must never exclude a legal
+    # hit on the edge of a large building. Check both houses' rule inputs.
+    for w,reach in enumerate(ranges):
+        if max(a[2*w] for a in limits) >= (math.ceil(reach/256)+3)**2:
+            raise ValueError("Target footprint exceeds the acquisition search bound")
     array("unsigned char","fireRadius2",[a[w*2] for w in range(3) for a in limits])
     for k,axis in enumerate(("aimX","aimY")):
         array("signed char",axis,[round(a[w*2+1]*math.cos((d-1-2*k)*math.pi/4)/256)

@@ -68,20 +68,27 @@ def generate_tactics(get, emit):
     src = techno("Greatest_Threat")
     select = section(src,"if (bestval < value)", "\n\t\t\t\t\t}")
     parts.append(adapt("Byte Techno_Greatest(Byte i)", """
-    Byte first,j,bestobject,w,crange,a,b,radius,band,limit;
+    Byte first,j,bestobject,w,crange,a,b,radius,band,limit,sx,sy,outer,quarter,half,last;
     Word bestval,value;
     first=i>SIDE?1:SIDE+1;
     bestval=bestobject=0;
     w=weaponSlot(i);
     crange=kind[i]>=SCOUT?20:weaponRange[w]+1;
     limit=3;
-    for(j=first;j<first+SIDE;++j)if(kind[j]){
-        a=ux[i]>ux[j]?ux[i]-ux[j]:ux[j]-ux[i];
+    sx=ux[i];sy=uy[i];last=first+SIDE;
+    quarter=crange/4;half=crange/2;
+    // This bound for the six standard rows is checked against all
+    // structure footprints at build time. Keep advanced range checks.
+    outer=kind[i]>=SCOUT?255:crange+2;
+    for(j=first;j<last;++j)if(kind[j]){
+        a=sx>ux[j]?sx-ux[j]:ux[j]-sx;
+        if(a>=outer)continue;
         if(a>=crange && MOBILE(kind[j]))continue;
-        b=uy[i]>uy[j]?uy[i]-uy[j]:uy[j]-uy[i];
+        b=sy>uy[j]?sy-uy[j]:uy[j]-sy;
+        if(b>=outer)continue;
         radius=a>b?a:b;
         if(radius>=crange && MOBILE(kind[j]))continue;
-        band=radius<=crange/4?0:(radius<=crange/2?1:2);
+        band=radius<=quarter?0:(radius<=half?1:2);
         if(band>limit || !Techno_Candidate(i,j,w))continue;
         if(band<limit){limit=band;bestval=0;}
         value=threat(i,j);

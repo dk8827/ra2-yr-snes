@@ -4,6 +4,7 @@
 .include "red.inc"
 .include "capacity.inc"
 .importzp sp
+.import _dirtyRow
 .import _refreshMap, _openMap, _frame, _oam, _hud, _sounds, _scroll, _scrollY, _explored
 .import _mx, _my, _buttonX, _buttonY, _endX, _endY, _press, _restart, _cursorMode
 .import _tool, _placing, _outcome, _middleX, _middleY, _sightMask
@@ -13,6 +14,7 @@
 .import _dmaEnd, _dmaJobs
 .export clocks, resultClips, streamedCue, dmaBytes, lateNmi
 .export reset, ground, world, colors, sidebar, units, audioA, audioB
+.export pace
 .export vblanks, ready, busyFrames, peakFrames, cursorX, cursorY
 .segment "SHARED"
 vblanks: .res 2
@@ -86,6 +88,7 @@ bandStart: .res 1
 bandCount: .res 1
 bandCost: .res 1
 pass: .res 1
+heads: .res 8
 culled: .res 1
 bandTemp: .res 1
 liveShape: .res 1
@@ -365,8 +368,37 @@ reloadVideo:
     lda pendingCue
     beq :+
     jsr resultAudio
-:   lda pace
+:   lda _gameSpeed
+    beq @normal
+    lda pace
     bne @wait
+    bra @simulateOrEnd
+@normal:
+    lda pace
+    ; On Normal only, start at 2 if there is no queued input or motion
+    ; of the pointer. Otherwise use 1, after the last position patch.
+    ; awaitTween protects the shared sprite arrays in the early case.
+    cmp #2
+    bcc @goNow
+    cmp #3
+    bcs @wait
+    lda _sampleX
+    cmp _mx
+    bne @wait
+    lda _sampleY
+    cmp _my
+    bne @wait
+    lda button
+    bne @wait
+    lda inputHead
+    cmp inputTail
+    bne @wait
+@goNow:
+    ; Keep the early economy close to eight refreshes per update.
+    lda busyFrames
+    cmp #8
+    bcc @wait
+@simulateOrEnd:
     lda _outcome
     beq @playing
     inc ends
@@ -503,6 +535,21 @@ nmi:
     ; Never publish a changed slot before all its tile rows are resident.
     ; Small updates share the HUD VBlank. Larger lists get a separate pass.
     jsr streamArt
+    ldx dmaIndex
+    cpx _dmaEnd
+    beq :+
+    jmp @partial
+:   rep #$20
+    lda _dirtyRow
+    bmi @fullBudget
+    lda landCount
+    bne @fullBudget
+    lda dmaBudget
+    cmp #1400
+    sep #$20
+    bcs @publish
+    jmp @partial
+@fullBudget:
     rep #$20
     lda dmaBudget
     ; Reserve room for the full HUD, pointer, shroud and audio latches.
@@ -521,6 +568,7 @@ nmi:
     bcc :+
     jmp @partial
 :
+@publish:
     stz dmaIndex
     stz dmaIndex+1
     lda _scroll
@@ -535,9 +583,36 @@ nmi:
     xba
     sta $210e
     lda landHud
-    bne :+
+    beq :+
+    jmp @stripDone
+:
+    ldx _dirtyRow
+    bpl @strip
     dma _hud,$3800,1792,0
-:   stz landHud
+    bra @stripDone
+@strip:
+    ; Credits, then the two rows under the live hover overlay.
+    ; At most one production row can change on this path.
+    dma _hud+112,$3838,10,0
+    dma _hud+1582,$3b17,80,0
+    ldx _dirtyRow
+    beq @stripDone
+    rep #$20
+    txa
+    ora #$3800
+    sta $2116
+    txa
+    asl
+    clc
+    adc #_hud
+    sta $4302
+    ldx #20
+    stx $4305
+    sep #$20
+    lda #1
+    sta $420b
+@stripDone:
+    stz landHud
     lda #$13
     sta $212c
     ldx _scroll
@@ -606,7 +681,7 @@ nmi:
     lda #15
     sta $2100
 @partial:
-    ; C cannot start the next simulation while pace is nonzero. Patch
+    ; The main loop may resume after the last position patch at pace 1. Patch
     ; only the position words of published, moving OBJ entries.
     lda pace
     cmp #3

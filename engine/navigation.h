@@ -25,7 +25,8 @@ static Byte touches(Byte j,Byte x,Byte y){
     return x+((w+1)>>1)>=ux[j] && x<=ux[j]+(w>>1)+1 &&
            y+((h+1)>>1)>=uy[j] && y<=uy[j]+(h>>1)+1;
 }
-static Byte pathLong;
+static Byte pathLong,choices[9],visit;
+static Word centerCell;
 static void traceRoute(Byte i){
     Byte k,budget;
     // Retain the first 64 steps, even when the route is longer. Limit
@@ -63,9 +64,16 @@ static void detour(Byte i,Byte tx,Byte ty){
     budget=12;
     while(firstCell<lastCell && budget--){
         cell=frontier[firstCell++];
+#ifdef __CC65__
+        centerCell=cell;
+        __asm__("jsr neighbors");
+        for(visit=0;(k=choices[visit])<8;++visit){
+            next=cell+stride[k];
+#else
         for(k=0;k<8;++k){
             next=cell+stride[k];
             if(seen[next]==epoch || field[next] || (!(k&1) && !clearStep(cell,k)))continue;
+#endif
             x=next&31;y=next>>5;
             if(!inside(x,y))continue;
             seen[next]=epoch;fromDir[next]=k;

@@ -1,3 +1,4 @@
+static const signed char third[65]={-11,-10,-10,-10,-9,-9,-9,-8,-8,-8,-7,-7,-7,-6,-6,-6,-5,-5,-5,-4,-4,-4,-3,-3,-3,-2,-2,-2,-1,-1,-1,0,0,0,1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9,10,10,10,11};
 #include "panel.h"
 #include "vehicles.h"
 #define TEXT 0x3800
@@ -32,6 +33,8 @@ Byte tier[128],parentSlot[128],priority,ownerSlot,drawMenu[8],gridEnd;
 Byte nextPart[128],partHead,mobileID[128],missed[LAST+1];
 Byte oam[544],small,big,oldPrice[8],oldQueue[8],oldTab,oldRadar;
 Word oldMask,oldSupply;
+// 0 for credits only, 0xffff for a full HUD, otherwise one extra row.
+Word dirtyRow;
 #ifdef __CC65__
 #pragma bss-name("BSS")
 #endif
@@ -100,6 +103,9 @@ static void menuItem(Byte n){
         else state=stage[q]+1;
     }else state=(!product[q] || q) && available(0,t)?105:104;
     if(oldPrice[n]==state && oldQueue[n]==count)return;
+    if(state<=STEP_COUNT && oldPrice[n] && oldPrice[n]<=STEP_COUNT && !dirtyRow)
+        dirtyRow=32*(14+(n>>1)*3)+22;
+    else dirtyRow=0xffff;
     oldQueue[n]=count;oldPrice[n]=state;
     y=12+(n>>1)*3;x=1+(n&1)*4;
     p=SIDEBAR(y)+x;
@@ -160,7 +166,7 @@ static void status(void){
         lastCash=cash[0];number(SIDEBAR(1)+2,lastCash,5);
     }
     if(oldMask!=loadWatts[0] || oldSupply!=supply[0]){
-        oldMask=loadWatts[0];oldSupply=supply[0];
+        dirtyRow=0xffff;oldMask=loadWatts[0];oldSupply=supply[0];
         meter=PLANT_FULL;
         while(meter<oldSupply || meter<oldMask)meter+=PLANT_FULL;
         for(n=0;n<12;++n)SIDEBAR(23-n)[0]=TEXT+
@@ -171,7 +177,7 @@ static void status(void){
     radarLive=radarOnline();
     v=radarLive?2:copies[0][RADAR]?1:0;
     if(oldRadar!=v || (radarLive && radarDirty)){
-        oldRadar=v;
+        dirtyRow=0xffff;oldRadar=v;
         overview();
         if(radarLive)radarDirty=0;
     }
@@ -198,7 +204,7 @@ static void status(void){
         }
     }
     if(oldTab!=tab || lastHint!=hint){
-        oldTab=tab;lastHint=hint;
+        dirtyRow=0xffff;oldTab=tab;lastHint=hint;
         for(n=0;n<4;++n){
             src=tabMap+12*n+(!menu[n+1][0]?8:(tab==n+1 || hint==n+1)?4:0);
             copyRow(SIDEBAR(10)+1+n*2,src,2);
@@ -209,7 +215,7 @@ static void status(void){
     // The native strip stays visible outside a production tooltip.
     // livePointer overlays the hovered cameo and price directly in VRAM.
     if(outcome){
-        p=hud+32*13+3;
+        dirtyRow=0xffff;p=hud+32*13+3;
         for(n=0;n<18;++n){
             p[n-33]=TEXT+LBL_SPACE;
             p[n+31]=TEXT+LBL_SPACE;
@@ -218,15 +224,28 @@ static void status(void){
         label(p,outcome==1?WIN:LOSE,16);
     }
 }
-static void sprite(int x,int y,Byte tile,Byte attr,Byte large){
+// No recursion or interrupt enters these three draw routines. Each level
+// uses distinct scratch slots to keep arguments off the cc65 stack.
+static int spr_x;
+static int spr_y;
+static Byte spr_tile;
+static Byte spr_attr;
+static Byte spr_large;
+#ifdef __CC65__
+static void spriteImpl(void){
+    (void)masks; /* indexed by the assembly routine */
+    __asm__("jsr fastSprite");
+}
+#else
+static void spriteImpl(void){
     Byte n;
     Word p;
-    if(y>=224 || x>=256)return;
+    if(spr_y>=224 || spr_x>=256)return;
     // Do not waste columns behind the opaque sidebar. Radar markers
     // and selection UI live in the decoration pass.
-    if(priority<DECORATION && x>=FIELD_W)return;
-    if(large){if(big>=52 || x< -31 || y< -31)return;n=big++;}
-    else{if(small>=128 || small==12 || x< -15 || y< -15)return;n=small++;}
+    if(priority<DECORATION && spr_x>=FIELD_W)return;
+    if(spr_large){if(big>=52 || spr_x< -31 || spr_y< -31)return;n=big++;}
+    else{if(small>=128 || small==12 || spr_x< -15 || spr_y< -15)return;n=small++;}
     tier[n]=priority;parentSlot[n]=ownerSlot;
     nextPart[n]=mobileID[n]=0;
     if(priority==FACILITY){
@@ -234,9 +253,12 @@ static void sprite(int x,int y,Byte tile,Byte attr,Byte large){
         partHead=n;
     }
     p=(Word)n<<2;
-    if(x<0)oam[512+(n>>2)]|=masks[n&3];
-    oam[p]=(Byte)x;oam[p+1]=(Byte)y;oam[p+2]=tile;oam[p+3]=attr;
+    if(spr_x<0)oam[512+(n>>2)]|=masks[n&3];
+    oam[p]=(Byte)spr_x;oam[p+1]=(Byte)spr_y;oam[p+2]=spr_tile;oam[p+3]=spr_attr;
 }
+#endif
+#define sprite(x,y,tile,attr,large) (spr_x=(x),spr_y=(y),spr_tile=(tile),spr_attr=(attr),spr_large=(large),spriteImpl())
+
 #define stamp(x,y,n,a) sprite(x,y,SMALL(n),a,0)
 static const Byte orient[]={0,1,2,1,0,3,4,3};
 static const Byte pose[]={0,0,1,0,0,0,2,0};
@@ -321,10 +343,10 @@ static void viewArt(void){
     int x,y;
     mask=compactTanks=0;vehicleEnd=12;
     firstSpare[0]=0;firstSpare[1]=12;
-    for(i=0;i<40;++i)homeSlot[i]=0;
+
     // Buildings of one type normally share full-size artwork. Reserve a
     // tile for each new model first, then independent damage/turn poses.
-    for(t=1;t<2*TYPES;++t)coreActor[t]=facilitySlot[t]=0;
+
     for(j=1;j<=LAST;++j){
         onScreen[j]=0;
         if((!kind[j] && !construction[j]) || !visible(j))continue;
@@ -466,8 +488,9 @@ static void placement(void){
     }
 }
 static const Byte explosions[]={0,35,34,52};
+Byte drawMuzzle[LAST+1],drawFlight[LAST+1],drawBld[LAST+1];
 static void effects(void){
-    Byte p,age,time,d,s;
+    Byte p,age,time,d,s,idx;
     int x,y,ex,ey;
     for(p=0;p<EFFECTS;++p)if(fxLife[p]){
         x=screenX(fxX[p],fxY[p]);y=screenY(fxX[p],fxY[p]);
@@ -486,7 +509,7 @@ static void effects(void){
             if(s!=255)sprite(x-8,y-12,footTile[s-12],0x25+2*d,0);
         }else stamp(x-8,y-14,explosions[fxLife[p]],FX);
     }
-    for(p=1;p<=LAST;++p)if(muzzle[p] && kind[p] && visible(p)){
+    for(idx=0;(p=drawMuzzle[idx]);++idx)if(kind[p] && visible(p)){
         d=heading[p];
         if(kind[p]==TANK){
             s=gunView(p);
@@ -504,7 +527,7 @@ static void effects(void){
             }
         }else if(x<FIELD_W+8)stamp(x-8,y-8,muzzle[p]==2?53:39,FX);
     }
-    for(p=1;p<=LAST;++p)if(flight[p] && known(landX[p],landY[p])){
+    for(idx=0;(p=drawFlight[idx]);++idx)if(known(landX[p],landY[p])){
         time=duration[p];age=time-flight[p];
         ex=(((Word)launchX[p]*flight[p]+(Word)landX[p]*age)<<3)/time;
         ey=(((Word)launchY[p]*flight[p]+(Word)landY[p]*age)<<3)/time;
@@ -524,7 +547,7 @@ static void effects(void){
         }else y-=4*age*flight[p];
         if(x<FIELD_W+8)stamp(x-8,y-12,39,FX);
     }
-    for(p=1;p<=LAST;++p)if(STRUCTURE(kind[p]) &&
+    for(idx=0;(p=drawBld[idx]);++idx)if(STRUCTURE(kind[p]) &&
        hp[p]*2<=strength[TYPE(p)] && visible(p)){
         x=actorX(p);y=actorY(p);
         if(x< -7 || x>=FIELD_W+8 || y<0 || y>=250)continue;
@@ -541,64 +564,259 @@ static void effects(void){
 // together so their offsets stay fixed during both VBlank patches.
 static int prevX[LAST+1],prevY[LAST+1],stepX,stepY;
 static Word lastSeen[LAST+1],prevScroll,prevScrollY;
-static void moving(int x,int y,Byte tile,Byte attr,Byte large){
+static int mov_x;
+static int mov_y;
+static Byte mov_tile;
+static Byte mov_attr;
+static Byte mov_large;
+static void movingImpl(void){
     Byte slot;
-    slot=large?big:small;
-    if((stepX || stepY) && tweenCount<MOTIONS && slot<(large?52:128) &&
-       x>=0 && x+2*stepX>=0 && x+2*stepX<FIELD_W && y>=0 && y+2*stepY>=0 && y<223 && y+2*stepY<223){
+    slot=mov_large?big:small;
+    if((stepX || stepY) && tweenCount<MOTIONS && slot<(mov_large?52:128) &&
+       mov_x>=0 && mov_x+2*stepX>=0 && mov_x+2*stepX<FIELD_W && mov_y>=0 && mov_y+2*stepY>=0 && mov_y<223 && mov_y+2*stepY<223){
         tweenAddr[tweenCount]=slot*2;
-        tweenX[tweenCount]=x;tweenY[tweenCount]=y;
-        middleX[tweenCount]=x+stepX;middleY[tweenCount]=y+stepY;
+        tweenX[tweenCount]=mov_x;tweenY[tweenCount]=mov_y;
+        middleX[tweenCount]=mov_x+stepX;middleY[tweenCount]=mov_y+stepY;
         ++tweenCount;
-        x+=2*stepX;y+=2*stepY;
+        mov_x+=2*stepX;mov_y+=2*stepY;
     }
-    sprite(x,y,tile,attr,large);
+    sprite(mov_x,mov_y,mov_tile,mov_attr,mov_large);
 }
-static Byte mobile(Byte i,int x,int y,Byte tile,Byte attr,Byte large){
+#define moving(x,y,tile,attr,large) (mov_x=(x),mov_y=(y),mov_tile=(tile),mov_attr=(attr),mov_large=(large),movingImpl())
+
+static Byte mob_i;
+static int mob_x;
+static int mob_y;
+static Byte mob_tile;
+static Byte mob_attr;
+static Byte mob_large;
+static Byte mobileImpl(void){
     int dx,dy;
     Byte slot,top,flip;
-    dx=prevX[i]-x;dy=prevY[i]-y;
-    prevX[i]=x;prevY[i]=y;
-    if(lastSeen[i]+1==tick && prevScroll==scroll && prevScrollY==scrollY &&
+    dx=prevX[mob_i]-mob_x;dy=prevY[mob_i]-mob_y;
+    prevX[mob_i]=mob_x;prevY[mob_i]=mob_y;
+    if(lastSeen[mob_i]+1==tick && prevScroll==scroll && prevScrollY==scrollY &&
        dx>=-32 && dx<=32 && dy>=-16 && dy<=16){
-        stepX=(dx+(dx<0?-1:1))/3;
-        stepY=(dy+(dy<0?-1:1))/3;
+        stepX=third[(Byte)(dx+32)];
+        stepY=third[(Byte)(dy+32)];
     }
-    lastSeen[i]=tick;
+    lastSeen[mob_i]=tick;
     // Interpolate the chassis only. The texture offset changes instantly
     // with the heading, even on a turn in place.
-    if(kind[i]==TANK){
-        dx=tankShift[tankPose[i]];
-        x+=(attr&64)?-dx:dx;
-        top=tankRows[tankPose[i]];
-        y+=top;
+    if(kind[mob_i]==TANK){
+        dx=tankShift[tankPose[mob_i]];
+        mob_x+=(mob_attr&64)?-dx:dx;
+        top=tankRows[tankPose[mob_i]];
+        mob_y+=top;
         // Whole rows of transparent pixels still consume scanline time.
         // At high density draw just the two halves of a short tank pose.
         // Keep the two halves in one budget transaction and tween together.
-        if(top && compactTanks && small<=106 && x>=0 && x+16<FIELD_W &&
-           x+2*stepX>=0 && x+16+2*stepX<FIELD_W && y>=0 && y<223 &&
-           y+2*stepY>=0 && y+2*stepY<223 && tweenCount<=MOTIONS-2){
+        if(top && compactTanks && small<=106 && mob_x>=0 && mob_x+16<FIELD_W &&
+           mob_x+2*stepX>=0 && mob_x+16+2*stepX<FIELD_W && mob_y>=0 && mob_y<223 &&
+           mob_y+2*stepY>=0 && mob_y+2*stepY<223 && tweenCount<=MOTIONS-2){
             slot=small;
-            flip=(attr&64)?2:0;
-            moving(x,y,tile+16+flip,attr,0);
-            moving(x+16,y,tile+18-flip,attr,0);
+            flip=(mob_attr&64)?2:0;
+            moving(mob_x,mob_y,mob_tile+16+flip,mob_attr,0);
+            moving(mob_x+16,mob_y,mob_tile+18-flip,mob_attr,0);
             nextPart[slot]=slot+1;
             tier[slot+1]=CHAINED;
             return slot;
         }
-        if(top)y-=8;
+        if(top)mob_y-=8;
     }
-    slot=large?big:small;
-    moving(x,y,tile,attr,large);
-    return slot==(large?big:small)?255:slot;
+    slot=mob_large?big:small;
+    moving(mob_x,mob_y,mob_tile,mob_attr,mob_large);
+    return slot==(mob_large?big:small)?255:slot;
 }
+#define mobile(i,x,y,tile,attr,large) (mob_i=(i),mob_x=(x),mob_y=(y),mob_tile=(tile),mob_attr=(attr),mob_large=(large),mobileImpl())
+
 static void objects(void){
     Byte i,t,d,pal0,lvl,s;
     int x,y;
     Word n;
+#ifdef __CC65__
+    __asm__("lda #224");
+    __asm__("sta _oam+1");
+    __asm__("sta _oam+5");
+    __asm__("sta _oam+9");
+    __asm__("sta _oam+13");
+    __asm__("sta _oam+17");
+    __asm__("sta _oam+21");
+    __asm__("sta _oam+25");
+    __asm__("sta _oam+29");
+    __asm__("sta _oam+33");
+    __asm__("sta _oam+37");
+    __asm__("sta _oam+41");
+    __asm__("sta _oam+45");
+    __asm__("sta _oam+49");
+    __asm__("sta _oam+53");
+    __asm__("sta _oam+57");
+    __asm__("sta _oam+61");
+    __asm__("sta _oam+65");
+    __asm__("sta _oam+69");
+    __asm__("sta _oam+73");
+    __asm__("sta _oam+77");
+    __asm__("sta _oam+81");
+    __asm__("sta _oam+85");
+    __asm__("sta _oam+89");
+    __asm__("sta _oam+93");
+    __asm__("sta _oam+97");
+    __asm__("sta _oam+101");
+    __asm__("sta _oam+105");
+    __asm__("sta _oam+109");
+    __asm__("sta _oam+113");
+    __asm__("sta _oam+117");
+    __asm__("sta _oam+121");
+    __asm__("sta _oam+125");
+    __asm__("sta _oam+129");
+    __asm__("sta _oam+133");
+    __asm__("sta _oam+137");
+    __asm__("sta _oam+141");
+    __asm__("sta _oam+145");
+    __asm__("sta _oam+149");
+    __asm__("sta _oam+153");
+    __asm__("sta _oam+157");
+    __asm__("sta _oam+161");
+    __asm__("sta _oam+165");
+    __asm__("sta _oam+169");
+    __asm__("sta _oam+173");
+    __asm__("sta _oam+177");
+    __asm__("sta _oam+181");
+    __asm__("sta _oam+185");
+    __asm__("sta _oam+189");
+    __asm__("sta _oam+193");
+    __asm__("sta _oam+197");
+    __asm__("sta _oam+201");
+    __asm__("sta _oam+205");
+    __asm__("sta _oam+209");
+    __asm__("sta _oam+213");
+    __asm__("sta _oam+217");
+    __asm__("sta _oam+221");
+    __asm__("sta _oam+225");
+    __asm__("sta _oam+229");
+    __asm__("sta _oam+233");
+    __asm__("sta _oam+237");
+    __asm__("sta _oam+241");
+    __asm__("sta _oam+245");
+    __asm__("sta _oam+249");
+    __asm__("sta _oam+253");
+    __asm__("sta _oam+257");
+    __asm__("sta _oam+261");
+    __asm__("sta _oam+265");
+    __asm__("sta _oam+269");
+    __asm__("sta _oam+273");
+    __asm__("sta _oam+277");
+    __asm__("sta _oam+281");
+    __asm__("sta _oam+285");
+    __asm__("sta _oam+289");
+    __asm__("sta _oam+293");
+    __asm__("sta _oam+297");
+    __asm__("sta _oam+301");
+    __asm__("sta _oam+305");
+    __asm__("sta _oam+309");
+    __asm__("sta _oam+313");
+    __asm__("sta _oam+317");
+    __asm__("sta _oam+321");
+    __asm__("sta _oam+325");
+    __asm__("sta _oam+329");
+    __asm__("sta _oam+333");
+    __asm__("sta _oam+337");
+    __asm__("sta _oam+341");
+    __asm__("sta _oam+345");
+    __asm__("sta _oam+349");
+    __asm__("sta _oam+353");
+    __asm__("sta _oam+357");
+    __asm__("sta _oam+361");
+    __asm__("sta _oam+365");
+    __asm__("sta _oam+369");
+    __asm__("sta _oam+373");
+    __asm__("sta _oam+377");
+    __asm__("sta _oam+381");
+    __asm__("sta _oam+385");
+    __asm__("sta _oam+389");
+    __asm__("sta _oam+393");
+    __asm__("sta _oam+397");
+    __asm__("sta _oam+401");
+    __asm__("sta _oam+405");
+    __asm__("sta _oam+409");
+    __asm__("sta _oam+413");
+    __asm__("sta _oam+417");
+    __asm__("sta _oam+421");
+    __asm__("sta _oam+425");
+    __asm__("sta _oam+429");
+    __asm__("sta _oam+433");
+    __asm__("sta _oam+437");
+    __asm__("sta _oam+441");
+    __asm__("sta _oam+445");
+    __asm__("sta _oam+449");
+    __asm__("sta _oam+453");
+    __asm__("sta _oam+457");
+    __asm__("sta _oam+461");
+    __asm__("sta _oam+465");
+    __asm__("sta _oam+469");
+    __asm__("sta _oam+473");
+    __asm__("sta _oam+477");
+    __asm__("sta _oam+481");
+    __asm__("sta _oam+485");
+    __asm__("sta _oam+489");
+    __asm__("sta _oam+493");
+    __asm__("sta _oam+497");
+    __asm__("sta _oam+501");
+    __asm__("sta _oam+505");
+    __asm__("sta _oam+509");
+    __asm__("lda #170");
+    __asm__("stz _oam+512");
+    __asm__("stz _oam+513");
+    __asm__("stz _oam+514");
+    __asm__("sta _oam+515");
+    __asm__("sta _oam+516");
+    __asm__("sta _oam+517");
+    __asm__("sta _oam+518");
+    __asm__("sta _oam+519");
+    __asm__("sta _oam+520");
+    __asm__("sta _oam+521");
+    __asm__("sta _oam+522");
+    __asm__("sta _oam+523");
+    __asm__("sta _oam+524");
+    __asm__("stz _oam+525");
+    __asm__("stz _oam+526");
+    __asm__("stz _oam+527");
+    __asm__("stz _oam+528");
+    __asm__("stz _oam+529");
+    __asm__("stz _oam+530");
+    __asm__("stz _oam+531");
+    __asm__("stz _oam+532");
+    __asm__("stz _oam+533");
+    __asm__("stz _oam+534");
+    __asm__("stz _oam+535");
+    __asm__("stz _oam+536");
+    __asm__("stz _oam+537");
+    __asm__("stz _oam+538");
+    __asm__("stz _oam+539");
+    __asm__("stz _oam+540");
+    __asm__("stz _oam+541");
+    __asm__("stz _oam+542");
+    __asm__("stz _oam+543");
+#else
     for(n=1;n<512;n+=4)oam[n]=224;
     for(i=0;i<32;++i)oam[512+i]=i>=3 && i<13?0xaa:0;
-    for(i=0;i<21;++i)usedSlot[i]=0;
+#endif
+
+#ifdef __CC65__
+    __asm__("jsr collectEffects");
+#else
+    { Byte j,a,b,c;
+      for(j=0;j<21;++j)usedSlot[j]=0;
+      for(j=0;j<40;++j)homeSlot[j]=coreActor[j]=facilitySlot[j]=0;
+      a=b=c=0;
+      for(j=1;j<=LAST;++j){
+        if(muzzle[j])drawMuzzle[a++]=j;
+        if(flight[j])drawFlight[b++]=j;
+        if(STRUCTURE(kind[j]))drawBld[c++]=j;
+      }
+      drawMuzzle[a]=drawFlight[b]=drawBld[c]=0;
+    }
+#endif
     viewArt();
     ownerSlot=0;priority=DECORATION;
     small=1;effects();
@@ -651,7 +869,7 @@ static void objects(void){
                 if(rank[i]==2)stamp(x+2,y-25,54,FX);
             }
             if(selected[i] || repairing[i] || hit[i] || nearID==i){
-                lvl=(hp[i]*8-1)/strength[TYPE(i)];
+                lvl=hp[i]==strength[TYPE(i)]?7:(hp[i]*8-1)/strength[TYPE(i)];
                 moving(x-8,y-(STRUCTURE(t)?(district==2 || t==POWER || t>=RADAR?29:t==TENT?(SOVIET(i)?45:29):40):21),SMALL(40+lvl),0x29,0);
                 if(selected[i]){
                     if(FOOT(t))moving(x-8,y-4,SMALL(48),0x29,0);
@@ -680,6 +898,7 @@ marker:
 // simulation tick, pathfinding step or new order is consumed by this pass.
 void refreshMap(void){
     Byte i;
+    dirtyRow=0xffff;
     press=drag=panState=dmaCount=damageView=0;
     oldTab=oldRadar=district=255;
     lastCash=oldMask=0xffff;
@@ -703,9 +922,13 @@ void openMap(void){
 }
 void frame(void) {
     dmaCount=0;
+    dirtyRow=0;
     commands();
     simulation();
     status();
+#ifdef __CC65__
+    __asm__("jsr awaitTween");
+#endif
     objects();
     dmaEnd=dmaCount*10;
 }

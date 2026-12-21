@@ -90,12 +90,10 @@ static void sidebar(Byte t,Byte right) {
     }
     begin(q,t);eva(SFX_Building);
 }
-static int screenX(Byte x,Byte y){return ((31+(int)x-y)<<4)-(int)scroll;}
-static int screenY(Byte x,Byte y){return ((int)(x+y)<<3)-(int)scrollY;}
-// The cell is reserved when the step starts. Draw and hit-test the same
-// position along that step, independent of which way a firing unit turns.
-static int actorX(Byte i){return screenX(ux[i],uy[i])+strideX[stridePhase[i]];}
-static int actorY(Byte i){return screenY(ux[i],uy[i])+strideY[stridePhase[i]]-(airborne[i]?14:0);}
+#define screenX(x,y) (((31+(int)(x)-(y))<<4)-(int)scroll)
+#define screenY(x,y) ((((int)(x)+(y))<<3)-(int)scrollY)
+#define actorX(i) (screenX(ux[i],uy[i])+strideX[stridePhase[i]])
+#define actorY(i) (screenY(ux[i],uy[i])+strideY[stridePhase[i]]-(airborne[i]?14:0))
 static Byte actorAt(Byte x,Byte y){
     Byte i,j,t,a,tall,tower;
     int dx,dy,best;
