@@ -4,11 +4,49 @@ An unofficial port of *Command & Conquer: Red Alert 2 – Yuri’s Revenge* for 
 
 Both factions fit in a single 4 MiB ROM. Play with the SNES Mouse or a standard controller. The build tools convert the graphics, music, voices and rules from your own PC installation of **Red Alert 2 and Yuri’s Revenge**.
 
-The current build supports **Skirmish** on one map. Play as the Allies or Soviets against a computer opponent. Campaigns, multiplayer and Yuri’s faction aren’t available yet.
+The current build supports **Skirmish** as the Allies or Soviets against one computer opponent.
 
-[Build instructions](#build-your-cartridge) · [Controls](#controls) · [Features](#features) · [Player’s guide](docs/PLAYING.md) · [Development](#development)
+[Features](#features) · [Build instructions](#build-your-cartridge) · [Controls](#controls) · [Player’s guide](docs/PLAYING.md) · [Development](#development)
 
 EA has not endorsed and does not support this product.
+
+## Features
+
+| Feature | SNES support |
+| --- | --- |
+| Game modes | Skirmish vs. one AI opponent |
+| Factions | Allies and Soviets, 19 unit and structure types each |
+| Maps | One flat isometric map, 862 playable cells |
+| Match settings | Easy / Medium / Brutal · Slow / Normal / Fast · 5k / 7.5k / 10k credits · 0–2 tanks |
+| Army limits | 14 mobile units and 15 structures per side |
+| Economy | Finite ore, automatic harvesting, manual ore orders, refinery docking, Chrono Miner teleportation |
+| Base management | Tech prerequisites, placement grid, power shortages, repairs, selling, radar and shroud |
+| Production | 3 queues, pause/resume, refunds, factory speed bonuses, primary factories and rally points |
+| AI | Base building and repairs, unit replacement, expansion toward ore, tank teams and reactive attacks |
+| Orders | Box selection, same-type selection, select all combat units, minimap orders, formations and obstacle avoidance |
+| Combat | Auto-targeting, retaliation, firing on the move, turret rotation, armor, projectile travel, splash damage and crushing |
+| Unit abilities | GI deployment, capture, repairs, IFV variants, transports, camouflage, prism splitting and regeneration |
+| Air defense | Anti-air fire against Rocketeers and V3 rockets |
+| Veterancy | Veteran and elite ranks, rank bonuses, self-healing and upgraded weapons |
+| Interface | Faction sidebars, four build tabs, tooltips, production clocks, 15 cursor modes, edge scrolling and right-drag panning |
+| Graphics | Eight vehicle facings, animated infantry, building construction and damage states, smoke, fire and explosions |
+| Audio | Unit voices, EVA, weapon effects, *Drok* title loop, full *Intro* track and music toggle |
+| Saves | In-game save/load, two alternating slots, automatic recovery, 64 KiB SRAM |
+| Not yet supported | Campaigns, multiplayer, Yuri’s faction, naval units, fixed-wing aircraft and superweapons |
+
+Large battles can slow down. Sprites may briefly disappear on crowded scanlines.
+
+### Units and structures
+
+| | Allies | Soviets |
+| --- | --- | --- |
+| Base construction | MCV, Construction Yard, Power Plant | MCV, Construction Yard, Tesla Reactor |
+| Resources | Ore Refinery, Chrono Miner | Ore Refinery, War Miner |
+| Production | Barracks, War Factory | Barracks, War Factory |
+| Technology | Air Force Command, Battle Lab | Radar Tower, Battle Lab |
+| Defenses | Pillbox, Patriot Missile System | Sentry Gun, Flak Cannon |
+| Infantry | GI, Engineer, Rocketeer, Sniper | Conscript, Engineer, Tesla Trooper, Attack Dog |
+| Vehicles | Grizzly Tank, IFV, Mirage Tank, Prism Tank | Rhino Tank, Flak Track, Apocalypse Tank, V3 Launcher |
 
 ## Build your cartridge
 
@@ -88,10 +126,6 @@ language.mix   langmd.mix      thememd.mix
 
 Open `out/yr-snes.sfc` in an SNES emulator and set port 1 to **SNES Mouse** or **Gamepad**. Select **Skirmish** on the title screen, choose a side and click **Start Game**.
 
-Your Mobile Construction Vehicle (MCV) starts selected. Click it to deploy the Construction Yard. Order a power plant from the sidebar. When the icon reads **READY**, click it again and place the building where all the diamonds turn green. A refinery comes with a miner that starts collecting ore automatically.
-
-To win, destroy all enemy buildings and any remaining MCVs.
-
 <details>
 <summary>Optional desktop launcher</summary>
 
@@ -121,57 +155,7 @@ Press **P** to select all combat units or **Esc** to quit. The launcher stores s
 | Queue a tank | Click the tank icon | Y |
 | Open the pause menu | Click the credit balance | Start |
 
-Hold the pointer at a screen edge to scroll. To scroll right, move past the sidebar to the far edge of the screen. With radar online, right-click the minimap to move the camera or left-click to send selected units there.
-
-## Features
-
-### Units and structures
-
-| | Allies | Soviets |
-| --- | --- | --- |
-| Base construction | MCV, Construction Yard, Power Plant | MCV, Construction Yard, Tesla Reactor |
-| Resources | Ore Refinery, Chrono Miner | Ore Refinery, War Miner |
-| Production | Barracks, War Factory | Barracks, War Factory |
-| Technology | Air Force Command, Battle Lab | Radar Tower, Battle Lab |
-| Defenses | Pillbox, Patriot Missile System | Sentry Gun, Flak Cannon |
-| Infantry | GI, Engineer, Rocketeer, Sniper | Conscript, Engineer, Tesla Trooper, Attack Dog |
-| Vehicles | Grizzly Tank, IFV, Mirage Tank, Prism Tank | Rhino Tank, Flak Track, Apocalypse Tank, V3 Launcher |
-
-### Base building and economy
-
-- The four sidebar tabs update as buildings unlock new units and structures. Hover over an icon for its name and price. A clock shows production progress.
-- Construction, infantry training and vehicle production run in parallel. Buildings and defenses share the construction queue. Orders can be paused, resumed or canceled for a refund.
-- Additional barracks and war factories speed up production. Each has its own rally point. If the primary factory is lost, another takes over.
-- Miners make repeated trips between the ore field and the refinery until the ore runs out. They reserve a dock and unload automatically. They can also be directed to a specific deposit. Chrono Miners teleport home with up to 20 ore. Armed War Miners carry up to 40 and drive back.
-- Buildings can be repaired or sold. Damaged power plants produce less power. A shortage slows production and disables radar and anti-air defenses. Pillboxes and Sentry Guns keep firing.
-
-### Combat
-
-- Double-click a combat unit to select others of its type. Groups move in formation, wait for traffic and find routes around obstacles.
-- Units acquire targets, return fire and close to weapon range. Tanks turn their turrets independently and fire on the move. Armor, reload times, shell travel and distance from an explosion affect combat.
-- GIs deploy behind sandbags. Rocketeers fly over obstacles. Snipers and Attack Dogs target infantry. Heavy vehicles can crush infantry, though Tesla Troopers resist crushing.
-- Engineers repair friendly buildings or capture enemy structures. An IFV changes weapons with a GI or Sniper aboard and becomes a repair vehicle with an Engineer. Flak Tracks carry five infantry. Passengers retain their health and rank.
-- Idle Mirage Tanks disguise themselves as trees. Prism beams split between targets. Apocalypse Tanks fire bursts and regenerate health. V3 rockets strike a fixed location and can be intercepted in flight.
-- Eligible units earn veteran and elite ranks through kills. Veterans move faster, hit harder and take less damage. Elite units can heal and use upgraded weapons.
-
-### Computer opponent
-
-Choose an Easy, Medium or Brutal opponent and set the game speed to Slow, Normal or Fast. Each side starts with an MCV, zero to two tanks and 5,000, 7,500 or 10,000 credits.
-
-The computer mines ore, pays for production, repairs its base and replaces losses. It looks for alternative building sites when space is tight. On Medium and Brutal it can expand toward ore and coordinate two tank groups. Building radar or air defenses can trigger a Rocketeer or V3 attack.
-
-### Graphics, audio and saves
-
-- The isometric map has 862 playable cells. Exploring clears the shroud and reveals terrain on the minimap. Vehicles turn in eight directions. Buildings have construction, operating and damage animations.
-- Each faction has its own sidebar, build icons and loading screen. The mouse uses 15 cursor modes, including separate indicators for attacking in range and moving into range.
-- The title screen loops about a minute of *Drok*. The full *Intro* track plays during battle alongside unit responses, weapon effects and EVA announcements. Music can be toggled in the pause menu.
-- Save from the pause menu and wait for **Game Saved** before quitting. Load from the title screen or the pause menu. The cartridge alternates between two saves for recovery on emulators that map all 64 KiB of save memory.
-
-### Current limits
-
-Each side can field up to 15 buildings and 14 mobile units. Large battles can slow down, and sprites may briefly disappear on crowded scanlines. The map is flat. Naval units, fixed-wing aircraft and superweapons aren’t implemented.
-
-The [player’s guide](docs/PLAYING.md) covers build prerequisites, production queues, unit abilities and save recovery.
+Rightward scrolling starts at the far edge of the screen, past the sidebar. For radar controls and unit commands, see the [player’s guide](docs/PLAYING.md#orders-and-camera).
 
 ## Development
 
