@@ -143,6 +143,16 @@ class VideoChecks:
                 base, reference, _ = self.block(x,y)
                 assert vram[base:base+64]+vram[base+512:base+576] == reference, (x,y,e.read("_tick"))
 
+    def sidebar(self, e):
+        # The narrow transfer must leave the same tiles as a full upload.
+        # Rows 24–25 can be overwritten by the live hover text.
+        expected = ctypes.string_at(e.ram + e.symbols["_hud"], 24 * 64)
+        displayed = ctypes.string_at(self.video + 2 * 0x3800, len(expected))
+        for row in range(24):
+            start = 2 * (32 * row + 22)
+            assert displayed[start:start+20] == expected[start:start+20], (
+                "Stale sidebar row", e.read("_tick"), row, e.read("_dirtyRow"))
+
     def sprites(self, e, tick):
         b=e.byte
         hidden=set()
@@ -239,6 +249,7 @@ def trace(active, check_streams=False):
                         if life and not e.byte("fxType",i):effects.add(life)
                     peak_columns=max(peak_columns,check_scanlines(e))
                     video.ground(e)
+                    video.sidebar(e)
                     if active:video.sprites(e,e.read("_tick"))
                     assert not hardware("lateNmi"),e.read("_tick")
                     assert e.read("_dmaEnd")<=840 and e.read("dmaBytes")<=16384
@@ -256,7 +267,7 @@ def trace(active, check_streams=False):
     def click(x,y,button=2):
         if e.byte("outcome"):return
         # Two relative moves fit the signed 7-bit mouse packets. Submit both
-        # edges during the five idle frames before the next simulation step.
+        # edges before the next Normal update. Pointer activity delays early work.
         for _ in range(2):
             e.run(1,{0:max(-127,min(127,x-e.read("cursorX"))),
                      1:max(-127,min(127,y-e.read("cursorY")))})
